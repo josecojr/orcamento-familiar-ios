@@ -432,20 +432,30 @@ function wireEvents() {
 }
 
 window.onOcrProgress = function (m) {
-  if (m.status === 'loading language traineddata' || m.status === 'initializing tesseract' || m.status === 'initializing api') {
+  const s = m.status || '';
+  if (s === 'loading language traineddata') {
+    ui.showProgress('Preparando OCR (baixando idioma)…');
+  } else if (s === 'initializing tesseract' || s === 'initializing api') {
     ui.showProgress('Preparando OCR…');
-  } else if (m.status === 'recognizing text' && m.progress != null) {
+  } else if (s === 'recognizing text' && m.progress != null) {
     const pct = Math.round(m.progress * 100);
     ui.showProgress(`Lendo nota fiscal… ${pct}%`);
+  } else if (s) {
+    ui.showProgress(s + '…');
   }
 };
 
 (function start() {
-  const VERSAO = '4.0';
+  const VERSAO = '4.1';
   console.log('[OrcamentoFamiliar] app v' + VERSAO);
   App.init();
   wireEvents();
   ui.setScreen('dashboard');
   const v = el('appVersion');
   if (v) v.textContent = 'Orçamento Familiar v' + VERSAO + ' · OCR local · dados no aparelho';
+  if (typeof getWorker === 'function') {
+    getWorker()
+      .then(() => console.log('[OCR] pré-carregado'))
+      .catch((e) => console.warn('[OCR] pré-carga falhou', e));
+  }
 })();

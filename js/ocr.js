@@ -48,7 +48,7 @@ async function getWorker() {
             if (typeof window.onOcrProgress === 'function') window.onOcrProgress(m);
           }
         }),
-        120000,
+        180000,
         'Tempo esgotado ao carregar o OCR (' + core.nome + ')'
       );
       console.log('[OCR] worker criado com core ' + core.nome);
@@ -66,7 +66,7 @@ async function reconhecerTexto(image) {
   const worker = await getWorker();
   const { data } = await comTimeout(
     worker.recognize(image),
-    180000,
+    300000,
     'Tempo esgotado ao ler a nota.'
   );
   return data.text;
