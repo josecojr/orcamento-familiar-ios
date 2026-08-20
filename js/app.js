@@ -465,16 +465,34 @@ function limparServiceWorker() {
 (function start() {
   const VERSAO = '4.2';
   console.log('[OrcamentoFamiliar] app v' + VERSAO);
-  if (!sessionStorage.getItem('ofSelfHeal')) {
-    sessionStorage.setItem('ofSelfHeal', '1');
-    const aplicar = () => limparServiceWorker().then(() => location.reload());
-    if (document.readyState === 'loading') {
-      window.addEventListener('load', aplicar, { once: true });
-    } else {
-      aplicar();
+  const selfHealSePrecisar = async () => {
+    let sujo = false;
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) sujo = true;
+      if (window.caches) {
+        const keys = await caches.keys();
+        if (keys.length) sujo = true;
+      }
+    } catch (_) {}
+    if (sujo && !sessionStorage.getItem('ofSelfHeal')) {
+      sessionStorage.setItem('ofSelfHeal', '1');
+      await limparServiceWorker();
+      const url = new URL(location.href);
+      url.searchParams.set('nocache', Date.now());
+      location.replace(url.toString());
+      return true;
     }
-    return;
+    return false;
+  };
+  if (!sessionStorage.getItem('ofSelfHeal')) {
+    selfHealSePrecisar().then((fez) => {
+      if (fez) return;
+      iniciarApp();
+    });
+  } else {
+    iniciarApp();
   }
+  function iniciarApp() {
   App.init();
   wireEvents();
   ui.setScreen('dashboard');
@@ -491,5 +509,6 @@ function limparServiceWorker() {
     getWorker()
       .then(() => console.log('[OCR] pré-carregado'))
       .catch((e) => console.warn('[OCR] pré-carga falhou', e));
+  }
   }
 })();
