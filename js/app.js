@@ -441,7 +441,11 @@ window.onOcrProgress = function (m) {
 };
 
 (function start() {
+  const VERSAO = '4.0';
+  console.log('[OrcamentoFamiliar] app v' + VERSAO);
   App.init();
   wireEvents();
   ui.setScreen('dashboard');
+  const v = el('appVersion');
+  if (v) v.textContent = 'Orçamento Familiar v' + VERSAO + ' · OCR local · dados no aparelho';
 })();
