@@ -449,14 +449,44 @@ window.onOcrProgress = function (m) {
   }
 };
 
+function limparServiceWorker() {
+  const tasks = [];
+  if ('serviceWorker' in navigator) {
+    tasks.push(
+      navigator.serviceWorker.getRegistrations().then((rs) => Promise.all(rs.map((r) => r.unregister())))
+    );
+  }
+  if ('caches' in window) {
+    tasks.push(caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))));
+  }
+  return Promise.all(tasks);
+}
+
 (function start() {
-  const VERSAO = '4.1';
+  const VERSAO = '4.2';
   console.log('[OrcamentoFamiliar] app v' + VERSAO);
+  if (!sessionStorage.getItem('ofSelfHeal')) {
+    sessionStorage.setItem('ofSelfHeal', '1');
+    const aplicar = () => limparServiceWorker().then(() => location.reload());
+    if (document.readyState === 'loading') {
+      window.addEventListener('load', aplicar, { once: true });
+    } else {
+      aplicar();
+    }
+    return;
+  }
   App.init();
   wireEvents();
   ui.setScreen('dashboard');
   const v = el('appVersion');
   if (v) v.textContent = 'Orçamento Familiar v' + VERSAO + ' · OCR local · dados no aparelho';
+  const btnAtualizar = el('btnAtualizar');
+  if (btnAtualizar) {
+    btnAtualizar.addEventListener('click', () => {
+      sessionStorage.removeItem('ofSelfHeal');
+      limparServiceWorker().then(() => location.reload());
+    });
+  }
   if (typeof getWorker === 'function') {
     getWorker()
       .then(() => console.log('[OCR] pré-carregado'))

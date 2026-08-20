@@ -1,4 +1,4 @@
-const CACHE = 'orcamento-familiar-v4';
+const CACHE = 'orcamento-familiar-v5';
 const ASSETS = [
   './',
   './index.html',
