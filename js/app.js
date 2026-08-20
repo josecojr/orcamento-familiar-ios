@@ -137,7 +137,8 @@ async function processarArquivo(file) {
     preencherRevisao(parsed);
   } catch (err) {
     console.error(err);
-    ui.toast('Não foi possível ler a nota. Preencha os dados manualmente.');
+    const msg = err && err.message ? err.message : 'erro desconhecido';
+    ui.toast('Não foi possível ler a nota (' + msg + '). Preencha os dados manualmente.');
   } finally {
     ui.hideProgress();
   }

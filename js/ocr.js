@@ -1,28 +1,75 @@
+const _cores = [
+  { nome: 'simd', arquivo: 'tesseract-core-simd.wasm.js', requerSimd: true },
+  { nome: 'compat', arquivo: 'tesseract-core.wasm.js', requerSimd: false }
+];
+
+function suportaSimd() {
+  try {
+    if (!window.WebAssembly || typeof WebAssembly.validate !== 'function') return false;
+    const moduloSimd = new Uint8Array([
+      0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123,
+      3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11
+    ]);
+    return WebAssembly.validate(moduloSimd);
+  } catch (e) {
+    return false;
+  }
+}
+
+function comTimeout(promise, ms, msg) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(msg)), ms);
+    promise.then(
+      (v) => { clearTimeout(timer); resolve(v); },
+      (e) => { clearTimeout(timer); reject(e); }
+    );
+  });
+}
+
 let _worker = null;
-let _workerBusy = false;
 
 async function getWorker() {
   if (_worker) return _worker;
-  _worker = await Tesseract.createWorker('por', 1, {
-    workerPath: 'vendor/tesseract/worker.min.js',
-    corePath: 'vendor/tesseract/tesseract-core-simd.wasm.js',
-    langPath: 'vendor/tesseract',
-    logger: (m) => {
-      if (typeof window.onOcrProgress === 'function') window.onOcrProgress(m);
+  const base = new URL('vendor/tesseract/', window.location.href).href;
+  const erros = [];
+  for (const core of _cores) {
+    if (core.requerSimd && !suportaSimd()) {
+      console.log('[OCR] sem suporte a SIMD, pulando core ' + core.nome);
+      continue;
     }
-  });
-  return _worker;
+    try {
+      _worker = await comTimeout(
+        Tesseract.createWorker('por', 1, {
+          workerPath: base + 'worker.min.js',
+          corePath: base + core.arquivo,
+          langPath: base,
+          gzip: false,
+          logger: (m) => {
+            if (typeof window.onOcrProgress === 'function') window.onOcrProgress(m);
+          }
+        }),
+        120000,
+        'Tempo esgotado ao carregar o OCR (' + core.nome + ')'
+      );
+      console.log('[OCR] worker criado com core ' + core.nome);
+      return _worker;
+    } catch (err) {
+      console.error('[OCR] falha com core ' + core.nome, err);
+      erros.push(core.nome + ': ' + err.message);
+      _worker = null;
+    }
+  }
+  throw new Error('Não foi possível iniciar o OCR. ' + erros.join(' | '));
 }
 
 async function reconhecerTexto(image) {
   const worker = await getWorker();
-  _workerBusy = true;
-  try {
-    const { data } = await worker.recognize(image);
-    return data.text;
-  } finally {
-    _workerBusy = false;
-  }
+  const { data } = await comTimeout(
+    worker.recognize(image),
+    180000,
+    'Tempo esgotado ao ler a nota.'
+  );
+  return data.text;
 }
 
 function normalizarLinhas(texto) {

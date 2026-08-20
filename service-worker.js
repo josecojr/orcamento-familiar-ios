@@ -1,4 +1,4 @@
-const CACHE = 'orcamento-familiar-v3';
+const CACHE = 'orcamento-familiar-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,8 @@ const ASSETS = [
   './vendor/tesseract/worker.min.js',
   './vendor/tesseract/tesseract-core-simd.wasm.js',
   './vendor/tesseract/tesseract-core-simd.wasm',
-  './vendor/tesseract/por.traineddata.gz',
+  './vendor/tesseract/tesseract-core.wasm.js',
+  './vendor/tesseract/por.traineddata',
   './vendor/chartjs/chart.umd.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
