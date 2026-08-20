@@ -14,7 +14,7 @@ import { reconhecerTexto, parseNotaFiscal, getWorker } from './ocr.js';
 import { interpretarFala, reconhecerVoz } from './voz.js';
 import { renderDonut, renderTrend } from './charts.js';
 
-const VERSAO = '2.0';
+const VERSAO = '2.4';
 
 // ---------- Helpers ----------
 

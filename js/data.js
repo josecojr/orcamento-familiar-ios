@@ -355,4 +355,4 @@ export function mudarMes(mes, dir) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-export const CORES = ['#0f766e', '#d97706', '#7c3aed', '#db2777', '#2563eb', '#ca8a04', '#0891b2'];
+export const CORES = ['#2dd4bf', '#fbbf24', '#a78bfa', '#f472b6', '#60a5fa', '#fbbf24', '#22d3ee'];
