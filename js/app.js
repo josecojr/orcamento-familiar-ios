@@ -667,12 +667,12 @@ async function salvarRevisao() {
 // ---------- Voz ----------
 
 async function iniciarVoz() {
-  const statusTxt = byId('ocrStatusTxt');
   const btn = byId('btnVoz');
   btn.disabled = true;
+  showProgress('🎤 Ouvindo… fale agora.');
   try {
-    toast('🎤 Ouvindo… fale agora.');
     const frase = await reconhecerVoz();
+    hideProgress();
     if (!frase) {
       toast('Não entendi nada. Tente novamente.');
       return;
@@ -690,6 +690,7 @@ async function iniciarVoz() {
     if (r.valor != null) byId('fValor').value = formatarValorCurto(r.valor);
     toast(`"${frase}" — confira os dados e salve.`);
   } catch (err) {
+    hideProgress();
     const msg = err && err.message;
     if (msg === 'permissao') toast('Sem permissão ao microfone. Libere o acesso.');
     else if (msg === 'no-match') toast('Não entendi nada. Tente novamente.');
@@ -824,6 +825,19 @@ function wireEvents() {
 
   // voz
   byId('btnVoz').addEventListener('click', iniciarVoz);
+
+  // esconde a navegação de baixo quando o teclado do celular abre
+  const vv = window.visualViewport;
+  if (vv) {
+    const nav = $('.bottom-nav');
+    const syncNav = () => {
+      const tecladoAberto = vv.height < window.innerHeight * 0.8;
+      nav.classList.toggle('is-keyboard', tecladoAberto);
+    };
+    vv.addEventListener('resize', syncNav);
+    vv.addEventListener('scroll', syncNav);
+    syncNav();
+  }
 
   // ajustes
   byId('btnLimparMetas').addEventListener('click', () => {

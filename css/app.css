@@ -459,7 +459,9 @@ select.input {
   -webkit-backdrop-filter: saturate(180%) blur(16px);
   border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);
+  transition: transform .22s ease, visibility .22s ease;
 }
+.bottom-nav.is-keyboard { transform: translateY(110%); visibility: hidden; }
 .bottom-nav__inner { display: flex; max-width: var(--maxw); margin: 0 auto; }
 
 .nav-item {
