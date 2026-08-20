@@ -94,6 +94,31 @@
   </div>
 </header>
 
+<nav class="top-nav" aria-label="Navegação principal">
+  <div class="top-nav__inner">
+    <button class="nav-item is-active" data-screen="dashboard" aria-label="Início">
+      <svg class="nav-item__icon"><use href="#i-home"/></svg>
+      <span class="nav-item__label">Início</span>
+    </button>
+    <button class="nav-item" data-screen="lancar" aria-label="Lançar">
+      <svg class="nav-item__icon"><use href="#i-plus"/></svg>
+      <span class="nav-item__label">Lançar</span>
+    </button>
+    <button class="nav-item" data-screen="notas" aria-label="Notas">
+      <svg class="nav-item__icon"><use href="#i-receipt"/></svg>
+      <span class="nav-item__label">Notas</span>
+    </button>
+    <button class="nav-item" data-screen="mes" aria-label="Mês">
+      <svg class="nav-item__icon"><use href="#i-chart"/></svg>
+      <span class="nav-item__label">Mês</span>
+    </button>
+    <button class="nav-item" data-screen="ajustes" aria-label="Ajustes">
+      <svg class="nav-item__icon"><use href="#i-settings"/></svg>
+      <span class="nav-item__label">Ajustes</span>
+    </button>
+  </div>
+</nav>
+
 <main class="main" id="main">
 
   <!-- ============ INÍCIO ============ -->
@@ -230,29 +255,6 @@
     </div>
   </section>
 </main>
-
-<nav class="bottom-nav" aria-label="Navegação principal">
-  <button class="nav-item is-active" data-screen="dashboard" aria-label="Início">
-    <svg class="nav-item__icon"><use href="#i-home"/></svg>
-    <span class="nav-item__label">Início</span>
-  </button>
-  <button class="nav-item" data-screen="lancar" aria-label="Lançar">
-    <svg class="nav-item__icon"><use href="#i-plus"/></svg>
-    <span class="nav-item__label">Lançar</span>
-  </button>
-  <button class="nav-item" data-screen="notas" aria-label="Notas">
-    <svg class="nav-item__icon"><use href="#i-receipt"/></svg>
-    <span class="nav-item__label">Notas</span>
-  </button>
-  <button class="nav-item" data-screen="mes" aria-label="Mês">
-    <svg class="nav-item__icon"><use href="#i-chart"/></svg>
-    <span class="nav-item__label">Mês</span>
-  </button>
-  <button class="nav-item" data-screen="ajustes" aria-label="Ajustes">
-    <svg class="nav-item__icon"><use href="#i-settings"/></svg>
-    <span class="nav-item__label">Ajustes</span>
-  </button>
-</nav>
 
 <!-- ============ OVERLAY: LEITOR ============ -->
 <div class="screen--overlay" id="overlay-scanner" hidden>

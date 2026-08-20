@@ -14,7 +14,7 @@ import { reconhecerTexto, parseNotaFiscal, getWorker } from './ocr.js';
 import { interpretarFala, reconhecerVoz } from './voz.js';
 import { renderDonut, renderTrend } from './charts.js';
 
-const VERSAO = '2.4';
+const VERSAO = '2.5';
 
 // ---------- Helpers ----------
 
@@ -825,19 +825,6 @@ function wireEvents() {
 
   // voz
   byId('btnVoz').addEventListener('click', iniciarVoz);
-
-  // esconde a navegação de baixo quando o teclado do celular abre
-  const vv = window.visualViewport;
-  if (vv) {
-    const nav = $('.bottom-nav');
-    const syncNav = () => {
-      const tecladoAberto = vv.height < window.innerHeight * 0.8;
-      nav.classList.toggle('is-keyboard', tecladoAberto);
-    };
-    vv.addEventListener('resize', syncNav);
-    vv.addEventListener('scroll', syncNav);
-    syncNav();
-  }
 
   // ajustes
   byId('btnLimparMetas').addEventListener('click', () => {
