@@ -1,4 +1,10 @@
-const BUDGET = {
+// ============================================================
+// data.js — modelo de dados, categorias e cálculos
+// ============================================================
+
+export const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+export const BUDGET = {
   receitas: [
     { grupo: 'receitaFixa', id: 'renda1', nome: 'Fonte de Renda 1 (Líquido)' },
     { grupo: 'receitaFixa', id: 'renda2', nome: 'Fonte de Renda 2 (Líquido)' },
@@ -127,6 +133,45 @@ const BUDGET = {
   ]
 };
 
+// ---------- Acesso às categorias ----------
+
+export function acharReceita(id) {
+  return BUDGET.receitas.find((r) => r.id === id);
+}
+export function acharCategoria(id) {
+  return BUDGET.despesasFixas.find((c) => c.id === id);
+}
+export function acharItem(catId, itemId) {
+  const c = acharCategoria(catId);
+  return c ? c.itens.find((i) => i.id === itemId) : null;
+}
+export function acharVariavel(id) {
+  return BUDGET.despesasVariaveis.find((v) => v.id === id);
+}
+export function acharAplicacao(id) {
+  return BUDGET.aplicacoes.find((a) => a.id === id);
+}
+
+export function descricaoLancamento(e) {
+  if (e.grupo === 'despesaFixa') {
+    const cat = acharCategoria(e.categoriaId);
+    const item = acharItem(e.categoriaId, e.itemId);
+    return { rotulo: item ? item.nome : (cat ? cat.nome : 'Despesa'), icone: cat ? cat.icone : '🧾' };
+  }
+  if (e.grupo === 'despesaVariavel') {
+    const v = acharVariavel(e.categoriaId);
+    return { rotulo: v ? v.nome : 'Despesa variável', icone: '📌' };
+  }
+  if (e.grupo === 'aplicacao') {
+    const a = acharAplicacao(e.categoriaId);
+    return { rotulo: a ? a.nome : 'Aplicação', icone: '📈' };
+  }
+  const r = acharReceita(e.categoriaId);
+  return { rotulo: r ? r.nome : 'Receita', icone: '💰' };
+}
+
+// ---------- Sugestão de categoria por palavra-chave ----------
+
 const KEYWORD_CATEGORIAS = [
   { re: /supermercado|mercado|p[aã]o de [aá]c[uú]car|comper|carrefour|extra|assai|atacadao|atacad[aã]o|hipermercado|emporio|empreendimento|dia\b/i, cat: 'habitacao', item: 'supermercado' },
   { re: /farm[aá]cia|drogaria|droga|panvel|drogasil|drogaraia/i, cat: 'saude', item: 'medicamentos' },
@@ -153,7 +198,7 @@ const KEYWORD_CATEGORIAS = [
 
 const DEFAULT_CATEGORIA = { cat: 'outros', item: 'outros' };
 
-function sugerirCategoria(texto) {
+export function sugerirCategoria(texto) {
   if (!texto) return DEFAULT_CATEGORIA;
   for (const k of KEYWORD_CATEGORIAS) {
     if (k.re.test(texto)) return { cat: k.cat, item: k.item };
@@ -161,45 +206,54 @@ function sugerirCategoria(texto) {
   return DEFAULT_CATEGORIA;
 }
 
-function acharReceita(id) {
-  return BUDGET.receitas.find((r) => r.id === id);
-}
+// ---------- Formatação ----------
 
-function acharCategoria(id) {
-  return BUDGET.despesasFixas.find((c) => c.id === id);
-}
-
-function acharItem(catId, itemId) {
-  const c = acharCategoria(catId);
-  return c ? c.itens.find((i) => i.id === itemId) : null;
-}
-
-function acharVariavel(id) {
-  return BUDGET.despesasVariaveis.find((v) => v.id === id);
-}
-
-function acharAplicacao(id) {
-  return BUDGET.aplicacoes.find((a) => a.id === id);
-}
-
-function formatarValor(v) {
+export function formatarValor(v) {
   if (v == null || isNaN(v)) return 'R$ 0,00';
-  return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function formatarDataISO(iso) {
+export function formatarValorCurto(v) {
+  if (v == null || isNaN(v)) return '—';
+  return Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export function formatarDataISO(iso) {
   if (!iso) return '';
   const [y, m, d] = iso.split('-').map(Number);
   if (!y || !m || !d) return '';
-  const dt = new Date(y, m - 1, d);
-  return dt.toLocaleDateString('pt-BR');
+  return new Date(y, m - 1, d).toLocaleDateString('pt-BR');
 }
 
-function mesDeISO(iso) {
+export function mesDeISO(iso) {
   return iso ? iso.slice(0, 7) : '';
 }
 
-function calcularMes(entries, mes) {
+export function labelMes(mes) {
+  if (!mes) return '';
+  const [y, m] = mes.split('-').map(Number);
+  return `${MESES[m - 1]} de ${y}`;
+}
+
+export function labelMesCurto(mes) {
+  if (!mes) return '';
+  const [y, m] = mes.split('-').map(Number);
+  return `${MESES[m - 1].slice(0, 3)} ${y}`;
+}
+
+export function ultimosMeses(mesAtual, n) {
+  const [y, m] = mesAtual.split('-').map(Number);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const d = new Date(y, m - 1 - i, 1);
+    out.unshift(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+  }
+  return out;
+}
+
+// ---------- Cálculo do mês ----------
+
+export function calcularMes(entries, mes) {
   const doMes = entries.filter((e) => e.mes === mes && e.tipo !== 'aplicacao');
   const aplicacoesMes = entries.filter((e) => e.mes === mes && e.tipo === 'aplicacao');
   const sum = (arr) => arr.reduce((s, e) => s + (Number(e.valor) || 0), 0);
@@ -258,7 +312,7 @@ function calcularMes(entries, mes) {
   };
 }
 
-function calcularSaldoAcumulado(entries, mes) {
+export function calcularSaldoAcumulado(entries, mes) {
   const meses = [...new Set(entries.map((e) => e.mes))].sort();
   let sobra = 0;
   let saldoAplicacoes = 0;
@@ -279,3 +333,26 @@ function calcularSaldoAcumulado(entries, mes) {
   }
   return acumulado[mes];
 }
+
+// ---------- Utilidades ----------
+
+export function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+export function hojeISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function mesAtual() {
+  return hojeISO().slice(0, 7);
+}
+
+export function mudarMes(mes, dir) {
+  const [y, m] = mes.split('-').map(Number);
+  const d = new Date(y, m - 1 + dir, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export const CORES = ['#0f766e', '#d97706', '#7c3aed', '#db2777', '#2563eb', '#ca8a04', '#0891b2'];

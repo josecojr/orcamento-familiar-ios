@@ -1,4 +1,8 @@
-const _cores = [
+// ============================================================
+// ocr.js — leitura de notas fiscais (Tesseract.js, 100% local)
+// ============================================================
+
+const CORES = [
   { nome: 'simd', arquivo: 'tesseract-core-simd.wasm.js', requerSimd: true },
   { nome: 'compat', arquivo: 'tesseract-core.wasm.js', requerSimd: false }
 ];
@@ -6,11 +10,11 @@ const _cores = [
 function suportaSimd() {
   try {
     if (!window.WebAssembly || typeof WebAssembly.validate !== 'function') return false;
-    const moduloSimd = new Uint8Array([
+    const modulo = new Uint8Array([
       0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123,
       3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11
     ]);
-    return WebAssembly.validate(moduloSimd);
+    return WebAssembly.validate(modulo);
   } catch (e) {
     return false;
   }
@@ -27,50 +31,53 @@ function comTimeout(promise, ms, msg) {
 }
 
 let _worker = null;
+let _carregando = null;
 
-async function getWorker() {
-  if (_worker) return _worker;
+export function getWorker(onProgress) {
+  if (_worker) return Promise.resolve(_worker);
+  if (_carregando) return _carregando;
   const base = new URL('vendor/tesseract/', window.location.href).href;
   const erros = [];
-  for (const core of _cores) {
-    if (core.requerSimd && !suportaSimd()) {
-      console.log('[OCR] sem suporte a SIMD, pulando core ' + core.nome);
-      continue;
+  _carregando = (async () => {
+    for (const core of CORES) {
+      if (core.requerSimd && !suportaSimd()) continue;
+      try {
+        const w = await comTimeout(
+          Tesseract.createWorker('por', 1, {
+            workerPath: base + 'worker.min.js',
+            corePath: base + core.arquivo,
+            langPath: base,
+            gzip: false,
+            logger: (m) => {
+              if (typeof onProgress === 'function') onProgress(m);
+            }
+          }),
+          180000,
+          'tempo esgotado ao carregar o OCR (' + core.nome + ')'
+        );
+        _worker = w;
+        return w;
+      } catch (err) {
+        erros.push(core.nome + ': ' + err.message);
+      }
     }
-    try {
-      _worker = await comTimeout(
-        Tesseract.createWorker('por', 1, {
-          workerPath: base + 'worker.min.js',
-          corePath: base + core.arquivo,
-          langPath: base,
-          gzip: false,
-          logger: (m) => {
-            if (typeof window.onOcrProgress === 'function') window.onOcrProgress(m);
-          }
-        }),
-        180000,
-        'Tempo esgotado ao carregar o OCR (' + core.nome + ')'
-      );
-      console.log('[OCR] worker criado com core ' + core.nome);
-      return _worker;
-    } catch (err) {
-      console.error('[OCR] falha com core ' + core.nome, err);
-      erros.push(core.nome + ': ' + err.message);
-      _worker = null;
-    }
-  }
-  throw new Error('Não foi possível iniciar o OCR. ' + erros.join(' | '));
+    throw new Error('Não foi possível iniciar o OCR. ' + erros.join(' | '));
+  })();
+  _carregando.catch(() => { _carregando = null; });
+  return _carregando;
 }
 
-async function reconhecerTexto(image) {
-  const worker = await getWorker();
+export async function reconhecerTexto(image, onProgress) {
+  const worker = await getWorker(onProgress);
   const { data } = await comTimeout(
     worker.recognize(image),
     300000,
-    'Tempo esgotado ao ler a nota.'
+    'tempo esgotado ao ler a nota'
   );
   return data.text;
 }
+
+// ---------- Parsing do texto extraído ----------
 
 function normalizarLinhas(texto) {
   return texto
@@ -82,7 +89,7 @@ function normalizarLinhas(texto) {
 
 function parseValor(str) {
   if (!str) return null;
-  const m = str.replace(/\s/g, '').match(/(\d[\d.,]*)/);
+  const m = String(str).replace(/\s/g, '').match(/(\d[\d.,]*)/);
   if (!m) return null;
   let s = m[1];
   if (s.includes(',')) {
@@ -200,7 +207,7 @@ function parseItens(linhas) {
   return itens.slice(0, 20);
 }
 
-function parseNotaFiscal(texto) {
+export function parseNotaFiscal(texto) {
   const linhas = normalizarLinhas(texto);
   return {
     loja: parseLoja(linhas),

@@ -1,3 +1,7 @@
+// ============================================================
+// voz.js — interpretação de comandos por voz (pt-BR)
+// ============================================================
+
 const NUM = {
   um: 1, uma: 1, dois: 2, duas: 2, tres: 3, três: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9,
   dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14, quatorze: 14, quinze: 15,
@@ -172,7 +176,7 @@ function inferirReceita(texto) {
   return 'renda1';
 }
 
-function interpretarFala(texto) {
+export function interpretarFala(texto, sugerirCategoria) {
   const t = ' ' + String(texto || '').toLowerCase().replace(/[,.!?;:]/g, ' ') + ' ';
   const tipo = detectarTipo(t);
   const v = extrairValor(t);
@@ -194,17 +198,12 @@ function interpretarFala(texto) {
     categoriaId = sugestao.cat;
     itemId = sugestao.item;
     descricao = limparDescricao(resto, tipo);
-    if (!resto.replace(/\b(?:despesa|gast\w*|pag\w*)\b|\s+/gi, '')) {
-      const cat = acharCategoria(sugestao.cat);
-      const item = acharItem(sugestao.cat, sugestao.item);
-      descricao = item ? item.nome : (cat ? cat.nome : 'Despesa');
-    }
   }
 
   return { tipo, valor: v.valor, descricao, categoriaId, itemId, confianca };
 }
 
-function reconhecerVoz() {
+export function reconhecerVoz() {
   return new Promise((resolve, reject) => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {

@@ -1,32 +1,16 @@
 {
   "name": "Orçamento Familiar",
   "short_name": "Orçamento",
-  "description": "Controle de despesas mensais com leitura de notas fiscais por foto.",
-  "lang": "pt-BR",
+  "description": "Controle mensal de receitas e despesas da família. Leitura de notas por foto e por voz, tudo offline.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f6f7f9",
-  "theme_color": "#f7f8fa",
+  "background_color": "#f5f7fa",
+  "theme_color": "#0f766e",
+  "lang": "pt-BR",
   "icons": [
-    {
-      "src": "icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
