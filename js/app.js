@@ -131,6 +131,7 @@ async function processarArquivo(file) {
     App.fotoData = redimensionarImagem(img);
     el('revFoto').src = App.fotoData;
     ui.openOverlay();
+    window._ocrInterativo = true;
     ui.showProgress('Lendo a nota fiscal…');
     const texto = await reconhecerTexto(App.fotoData);
     const parsed = parseNotaFiscal(texto);
@@ -140,6 +141,7 @@ async function processarArquivo(file) {
     const msg = err && err.message ? err.message : 'erro desconhecido';
     ui.toast('Não foi possível ler a nota (' + msg + '). Preencha os dados manualmente.');
   } finally {
+    window._ocrInterativo = false;
     ui.hideProgress();
   }
 }
@@ -431,7 +433,9 @@ function wireEvents() {
   });
 }
 
+window._ocrInterativo = false;
 window.onOcrProgress = function (m) {
+  if (!window._ocrInterativo) return;
   const s = m.status || '';
   if (s === 'loading language traineddata') {
     ui.showProgress('Preparando OCR (baixando idioma)…');
