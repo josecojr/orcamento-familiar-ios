@@ -873,10 +873,11 @@ async function init() {
   setScreen('dashboard');
   render();
 
-  // Pré-carrega o OCR em segundo plano (não bloqueia nada)
-  getWorker(onOcrProgress)
+  // Pré-carrega o OCR em segundo plano, SEM exibir progresso na tela
+  getWorker(() => {})
     .then(() => console.log('[OCR] pré-carregado'))
     .catch((e) => console.warn('[OCR] pré-carga falhou', e));
+  hideProgress();
 }
 
 window.addEventListener('error', (e) => {
