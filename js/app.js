@@ -14,7 +14,7 @@ import { reconhecerTexto, parseNotaFiscal, getWorker } from './ocr.js';
 import { interpretarFala, reconhecerVoz } from './voz.js';
 import { renderDonut, renderTrend } from './charts.js';
 
-const VERSAO = '2.5';
+const VERSAO = '2.6';
 
 // ---------- Helpers ----------
 
@@ -874,6 +874,13 @@ async function init() {
   wireEvents();
   setScreen('dashboard');
   render();
+
+  // PWA offline (Safari/desktop). No Android o app já é local via WebView.
+  if (!window.AndroidBridge && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js')
+      .then((reg) => console.log('[SW] registrado', reg.scope))
+      .catch((e) => console.warn('[SW] falha ao registrar', e));
+  }
 
   // Pré-carrega o OCR em segundo plano, SEM exibir progresso na tela
   getWorker(() => {})
