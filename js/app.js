@@ -123,6 +123,12 @@ function preencherRevisao(parsed) {
 
 async function processarArquivo(file) {
   if (!file) return;
+  const watchdog = setTimeout(() => {
+    console.error('[OCR] watchdog: estourou o tempo');
+    ui.toast('A leitura da nota demorou demais. Preencha os dados manualmente.');
+    window._ocrInterativo = false;
+    ui.hideProgress();
+  }, 150000);
   try {
     resetRevisao();
     ui.showProgress('Preparando imagem…');
@@ -141,6 +147,7 @@ async function processarArquivo(file) {
     const msg = err && err.message ? err.message : 'erro desconhecido';
     ui.toast('Não foi possível ler a nota (' + msg + '). Preencha os dados manualmente.');
   } finally {
+    clearTimeout(watchdog);
     window._ocrInterativo = false;
     ui.hideProgress();
   }
@@ -461,6 +468,16 @@ function limparServiceWorker() {
   }
   return Promise.all(tasks);
 }
+
+window.addEventListener('error', (e) => {
+  console.error('[erro global]', e.message, e.filename, e.lineno);
+  if (window.ui && ui.toast) ui.toast('Erro: ' + (e.message || 'desconhecido'));
+});
+window.addEventListener('unhandledrejection', (e) => {
+  const r = e.reason;
+  console.error('[promise rejeitada]', r);
+  if (window.ui && ui.toast) ui.toast('Erro: ' + ((r && r.message) || r || 'desconhecido'));
+});
 
 (function start() {
   const VERSAO = '4.2';
