@@ -124,11 +124,11 @@ function preencherRevisao(parsed) {
 async function processarArquivo(file) {
   if (!file) return;
   try {
+    resetRevisao();
     ui.showProgress('Preparando imagem…');
     const dataUrl = await lerArquivoComoDataURL(file);
     const img = await carregarImagem(dataUrl);
     App.fotoData = redimensionarImagem(img);
-    resetRevisao();
     el('revFoto').src = App.fotoData;
     ui.openOverlay();
     ui.showProgress('Lendo a nota fiscal…');

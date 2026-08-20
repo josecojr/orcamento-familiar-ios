@@ -164,6 +164,13 @@ function parseTotal(linhas) {
   if (idx !== -1) {
     const v = parseValor(linhasNorm[idx]);
     if (v != null) return v;
+    for (let i = idx + 1; i < Math.min(idx + 5, linhasNorm.length); i++) {
+      const l = linhasNorm[i];
+      if (/^R?\$?\s*[\d.,]+$/.test(l) || /R?\$/.test(l)) {
+        const v2 = parseValor(l);
+        if (v2 != null && v2 > 0) return v2;
+      }
+    }
   }
   return null;
 }
