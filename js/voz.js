@@ -205,6 +205,22 @@ export function interpretarFala(texto, sugerirCategoria) {
 
 export function reconhecerVoz() {
   return new Promise((resolve, reject) => {
+    const bridge = window.AndroidBridge;
+    if (bridge && typeof bridge.iniciarVoz === 'function') {
+      const id = '__sp' + Date.now() + Math.random().toString(36).slice(2, 6);
+      window[id] = (r) => {
+        delete window[id];
+        if (r && r.erro) reject(new Error(r.erro));
+        else resolve((r && r.texto) || '');
+      };
+      try {
+        bridge.iniciarVoz(id);
+      } catch (err) {
+        delete window[id];
+        reject(new Error('erro'));
+      }
+      return;
+    }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
       reject(new Error('no-speech'));

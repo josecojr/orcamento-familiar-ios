@@ -692,6 +692,7 @@ async function iniciarVoz() {
   } catch (err) {
     const msg = err && err.message;
     if (msg === 'permissao') toast('Sem permissão ao microfone. Libere o acesso.');
+    else if (msg === 'no-match') toast('Não entendi nada. Tente novamente.');
     else if (msg === 'no-speech') toast('Reconhecimento de voz não suportado aqui.');
     else toast('Erro ao ouvir: ' + (msg || 'desconhecido'));
   } finally {
