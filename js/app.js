@@ -14,7 +14,7 @@ import { reconhecerTexto, parseNotaFiscal, getWorker } from './ocr.js';
 import { interpretarFala, reconhecerVoz } from './voz.js';
 import { renderDonut, renderTrend } from './charts.js';
 
-const VERSAO = '2.6';
+const VERSAO = '2.7';
 
 // ---------- Helpers ----------
 
@@ -798,7 +798,13 @@ function wireEvents() {
     const editBtn = e.target.closest('[data-edit-id]');
     if (editBtn) { startEdit(editBtn.dataset.editId); return; }
     const delBtn = e.target.closest('[data-del-id]');
-    if (delBtn) { excluirLancamento(delBtn.dataset.delId); return; }
+    if (delBtn) {
+        if (confirm('Tem certeza que deseja excluir este lançamento?')) {
+            excluirLancamento(delBtn.dataset.delId);
+        }
+    } else {
+        return;
+    }
   });
 
   // scanner
