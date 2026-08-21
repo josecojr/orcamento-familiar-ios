@@ -14,7 +14,7 @@ import { reconhecerTexto, parseNotaFiscal, getWorker } from './ocr.js';
 import { interpretarFala, reconhecerVoz } from './voz.js';
 import { renderDonut, renderTrend } from './charts.js';
 
-const VERSAO = '2.7';
+const VERSAO = '2.8';
 
 // ---------- Helpers ----------
 
@@ -548,6 +548,7 @@ function cancelarEdit() {
 async function excluirLancamento(id) {
   await Entries.remove(id);
   await recarregarEntries();
+  render();
   toast('Lançamento excluído.');
 }
 
