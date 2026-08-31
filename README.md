@@ -1,4 +1,6 @@
-# Orçamento Familiar — v2.0
+# Orçamento Familiar iOS — v2.0 (cópia iOS)
+
+> Cópia do projeto original `orcamento-familiar` adaptada para iOS (PWA).
 
 Aplicativo de **controle mensal de receitas e despesas da família**, 100% offline
 (os dados ficam somente no aparelho).
@@ -13,7 +15,7 @@ Aplicativo de **controle mensal de receitas e despesas da família**, 100% offli
 - Metas (limites) de gasto por categoria, com aviso ao ultrapassar.
 - Visão por mês: resumo, evolução de 6 meses, relatórios e síntese de caixa.
 - Backup e restauração em JSON + exportação em CSV.
-- Funciona como PWA no navegador e como aplicativo Android (WebView).
+ - Funciona como PWA no navegador, como aplicativo Android (WebView) e como PWA instalável no iOS (Safari → Compartilhar → Adicionar à Tela de Início).
 
 ## Estrutura (nova, em ES Modules)
 

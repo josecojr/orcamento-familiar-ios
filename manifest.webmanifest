@@ -1,6 +1,6 @@
 {
-  "name": "Orçamento Familiar",
-  "short_name": "Orçamento",
+  "name": "Orçamento Familiar iOS",
+  "short_name": "Orçamento iOS",
   "description": "Controle mensal de receitas e despesas da família. Leitura de notas por foto e por voz, tudo offline.",
   "start_url": "./",
   "scope": "./",
