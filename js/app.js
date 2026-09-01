@@ -627,8 +627,8 @@ async function processarArquivo(file) {
 
 function onOcrProgress(m) {
   const s = m.status || '';
-  if (s === 'loading language traineddata') {
-    showProgress('Preparando OCR…');
+  if (s === 'loading rapidocr' || s === 'loading language traineddata') {
+    showProgress('Preparando RapidOCR…');
   } else if (s === 'initializing tesseract' || s === 'initializing api') {
     showProgress('Preparando OCR…');
   } else if (s === 'recognizing text' && m.progress != null) {
@@ -889,10 +889,15 @@ async function init() {
       .catch((e) => console.warn('[SW] falha ao registrar', e));
   }
 
-  // Pré-carrega o OCR em segundo plano, SEM exibir progresso na tela
+  // Pré-carrega o OCR híbrido (RapidOCR ONNX + Tesseract fallback) em segundo plano
   getWorker(() => {})
-    .then(() => console.log('[OCR] pré-carregado'))
-    .catch((e) => console.warn('[OCR] pré-carga falhou', e));
+    .then(() => console.log('[OCR] Tesseract pré-carregado'))
+    .catch((e) => console.warn('[OCR] Tesseract pré-carga falhou', e));
+  // RapidOCR Web — tenta CDN + cache IndexedDB (não bloqueia UI)
+  import('../vendor/rapidocr/rapidocr-loader.js')
+    .then(m => m.getRapidOCREngine(()=>{}).then(()=> console.log('[RapidOCR] pré-carregado (cache IndexedDB)')).catch(e=> console.warn('[RapidOCR] pré-carga adiada', e.message)))
+    .catch(()=> console.warn('[RapidOCR] loader indisponível offline'));
+
   hideProgress();
 }
 
