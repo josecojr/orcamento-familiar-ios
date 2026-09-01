@@ -47,8 +47,8 @@ export function getWorker(onProgress) {
             gzip: false,
             logger: m => { if (typeof onProgress === 'function') onProgress(m); },
           }),
-          45000,
-          'tempo esgotado ao carregar o OCR (' + core.nome + ')'
+          90000,
+          'tempo esgotado ao carregar o OCR (' + core.nome + ') — arquivo 10MB, tente em Wi-Fi'
         );
         // Parâmetros RapidOCR-like para nota fiscal brasileira
         try {
@@ -64,8 +64,10 @@ export function getWorker(onProgress) {
         return w;
       } catch (err) {
         const msg = err && (err.message || err.toString()) ? (err.message || String(err)) : 'erro desconhecido';
-        console.error('[Tesseract] falha core', core.nome, err);
+        console.error('[Tesseract] falha core', core.nome, err, 'base', base);
         erros.push(core.nome + ': ' + msg);
+        // limpa worker parcial para retry
+        _worker = null;
       }
     }
     throw new Error('Não foi possível iniciar o OCR. ' + erros.join(' | '));

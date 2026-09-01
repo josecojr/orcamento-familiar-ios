@@ -1,7 +1,7 @@
 // ============================================================
 // sw.js — service worker do Orçamento Familiar (PWA offline)
 // ============================================================
-const CACHE = 'of-2.6';
+const CACHE = 'of-2.9.7';
 const SHELL = [
   './',
   './index.html',
@@ -16,6 +16,8 @@ const SHELL = [
   './js/voz.js',
   './vendor/tesseract/tesseract.min.js',
   './vendor/tesseract/worker.min.js',
+  './vendor/tesseract/tesseract-core.wasm',
+  './vendor/tesseract/tesseract-core-simd.wasm',
   './assets/icon.svg',
   './assets/icon-180.png',
   './assets/icon-192.png',

@@ -14,7 +14,7 @@ import { reconhecerTexto, parseNotaFiscal, getWorker } from './ocr.js';
 import { interpretarFala, reconhecerVoz } from './voz.js';
 import { renderDonut, renderTrend } from './charts.js';
 
-const VERSAO = '2.9.6';
+const VERSAO = '2.9.7';
 
 // ---------- Helpers ----------
 
@@ -636,13 +636,20 @@ async function processarArquivo(file) {
     preencherRevisao(parsed);
   } catch (err) {
     console.error('[processarArquivo]', err);
-    const msg = err && err.message ? err.message : 'erro desconhecido';
+    let msg = err && err.message ? err.message : 'erro desconhecido';
+    // mensagem amigável para timeout de rede no iPhone 4G
+    if (/tempo esgotado|network|load failed/i.test(msg)) {
+      msg = 'OCR 10MB demorou (rede lenta). Conecte no Wi-Fi e toque em "Ler novamente" ou preencha manualmente';
+    }
     byId('previewWrap').hidden = false;
     openOverlay();
     const s = byId('ocrStatus');
     const t = byId('ocrStatusTxt');
     if (s) s.hidden = false;
-    if (t) { t.textContent = 'Falha ao ler: ' + msg + '. Verifique luz/foco ou preencha manualmente abaixo.'; t.style.color = '#b91c1c'; }
+    if (t) {
+      t.innerHTML = 'Falha ao ler: ' + esc(msg) + '. <br><small style="opacity:0.8">Dica: use Wi-Fi na primeira vez (baixa 10MB e guarda offline). Depois funciona offline.</small><br><button class="btn btn--sm" style="margin-top:8px" onclick="document.getElementById(\'fileFoto\').click()">Tentar outra foto</button>';
+      t.style.color = '#b91c1c';
+    }
     try {
       const catSel = byId('rCategoria');
       if (catSel && !catSel.value) {
