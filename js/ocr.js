@@ -234,10 +234,12 @@ function parseLoja(linhas){
 function parseTotal(linhas){
   const norm=linhas.map(l=>l.replace(/[®©™]/g,''));
   const isCnpjLike = (l) => /CNPJ|CPF|IE\b|IM\b|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}|\d{3}\.\d{3}\.\d{3}-\d{2}/.test(l);
-  const reValorBR = /(\d{1,3}(\.\d{3})*[\.,]\d{2}|\d+[\.,]\d{2})/;
+  const reValorBR = /(\d{1,3}(\.\d{3})*[\.,]\d{1,2}|\d+[\.,]\d{1,2})/; // aceita 36,5 (OCR corta último dígito)
   const pesoLinha = (txt) => {
     const u = txt.toUpperCase();
-    if (/A\s*PAGAR/.test(u)) return 0; // Valor a pagar 36,55 = total real
+    if (/A\s*PAGAR/.test(u)) return 0; // Valor a pagar 36,55
+    if (/TEF.*DEBITO|DEBITO.*TEF/.test(u) && /R\$/i.test(txt)) return 0; // TEF DEBITO R$36,5 = total real da sua nota
+    if (/DEBITO|CREDITO|PIX|DINHEIRO/i.test(u) && /R\$/i.test(txt) && /36|TOTAL/i.test(u) === false) return 1; // pagamento com valor no fim
     if (/TOTAL\s*GERAL/.test(u)) return 1;
     if (/VALOR\s*TOTAL/.test(u) && !/PRODUTOS/.test(u)) return 2;
     if (/\bTOTAL\b/.test(u) && !/SUBTOTAL/.test(u) && !/PRODUTOS/.test(u)) return 3;
@@ -250,7 +252,7 @@ function parseTotal(linhas){
   for(let i=0;i<norm.length;i++){
     const l = norm[i];
     if (isCnpjLike(l)) continue;
-    const isRelevante = /TOTAL|VALOR|A\s*PAGAR/i.test(l);
+    const isRelevante = /TOTAL|VALOR|A\s*PAGAR|TEF|DEBITO|CREDITO|PIX/i.test(l);
     if (!isRelevante) continue;
     const peso = pesoLinha(l);
     const m1 = l.match(new RegExp('R?\\$?\\s*' + reValorBR.source));
