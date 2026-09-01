@@ -234,42 +234,48 @@ function parseLoja(linhas){
 function parseTotal(linhas){
   const norm=linhas.map(l=>l.replace(/[®©™]/g,''));
   const isCnpjLike = (l) => /CNPJ|CPF|IE\b|IM\b|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}|\d{3}\.\d{3}\.\d{3}-\d{2}/.test(l);
-  // aceita virgula OU ponto como decimal (OCR troca , por .), ex: 36,55 ou 36.55
   const reValorBR = /(\d{1,3}(\.\d{3})*[\.,]\d{2}|\d+[\.,]\d{2})/;
+  const pesoLinha = (txt) => {
+    const u = txt.toUpperCase();
+    if (/A\s*PAGAR/.test(u)) return 0; // Valor a pagar 36,55 = total real
+    if (/TOTAL\s*GERAL/.test(u)) return 1;
+    if (/VALOR\s*TOTAL/.test(u) && !/PRODUTOS/.test(u)) return 2;
+    if (/\bTOTAL\b/.test(u) && !/SUBTOTAL/.test(u) && !/PRODUTOS/.test(u)) return 3;
+    if (/SUBTOTAL/.test(u)) return 4;
+    if (/PRODUTOS/.test(u)) return 5;
+    if (/TOTAL/i.test(u)) return 3;
+    return 6;
+  };
   const candidatos = [];
   for(let i=0;i<norm.length;i++){
     const l = norm[i];
     if (isCnpjLike(l)) continue;
-    if (/TOTAL/i.test(l)) {
-      const m1 = l.match(new RegExp('R?\\$?\\s*' + reValorBR.source));
-      if (m1) {
-        const v = parseValor(m1[1]);
-        if (v!=null && v>0 && v<500000) candidatos.push({v, idx:i, peso:0, raw:m1[1]});
-        continue;
-      }
-      const inline = parseValor(l);
-      if (inline!=null && inline>0 && inline<500000 && /[\.,]\d{2}/.test(l)) candidatos.push({v:inline, idx:i, peso:1, raw:l});
-      const nxt = norm[i+1];
-      if (nxt && !isCnpjLike(nxt)) {
-        const m2 = nxt.match(new RegExp('R?\\$?\\s*' + reValorBR.source));
-        if (m2) {
-          const v = parseValor(m2[1]);
-          if (v!=null && v>0) candidatos.push({v, idx:i+1, peso:0.5, raw:m2[1]});
-        } else if (/^R?\$?\s*[\d.,]+$/.test(nxt) && /[\.,]\d{2}/.test(nxt)) {
-          const v = parseValor(nxt);
-          if (v!=null && v>0 && v<500000) candidatos.push({v, idx:i+1, peso:1, raw:nxt});
-        }
+    const isRelevante = /TOTAL|VALOR|A\s*PAGAR/i.test(l);
+    if (!isRelevante) continue;
+    const peso = pesoLinha(l);
+    const m1 = l.match(new RegExp('R?\\$?\\s*' + reValorBR.source));
+    if (m1) {
+      const v = parseValor(m1[1]);
+      if (v!=null && v>0 && v<500000) { candidatos.push({v, idx:i, peso, raw:m1[1], linha:l}); continue; }
+    }
+    const inline = parseValor(l);
+    if (inline!=null && inline>0 && inline<500000 && /[\.,]\d{2}/.test(l)) candidatos.push({v:inline, idx:i, peso:peso+1, raw:l, linha:l});
+    const nxt = norm[i+1];
+    if (nxt && !isCnpjLike(nxt)) {
+      const m2 = nxt.match(new RegExp('R?\\$?\\s*' + reValorBR.source));
+      if (m2) {
+        const v = parseValor(m2[1]);
+        if (v!=null && v>0) candidatos.push({v, idx:i+1, peso:peso+0.5, raw:m2[1], linha:nxt});
+      } else if (/^R?\$?\s*[\d.,]+$/.test(nxt) && /[\.,]\d{2}/.test(nxt)) {
+        const v = parseValor(nxt);
+        if (v!=null && v>0 && v<500000) candidatos.push({v, idx:i+1, peso:peso+1, raw:nxt, linha:nxt});
       }
     }
   }
   if (candidatos.length) {
-    // prioriza menor peso, mas em empate pega o ÚLTIMO (TOTAL fica após SUBTOTAL)
     candidatos.sort((a,b)=> a.peso !== b.peso ? a.peso - b.peso : b.idx - a.idx);
-    // desprioriza SUBTOTAL se houver TOTAL puro
-    const semSub = candidatos.filter(c => !/SUBTOTAL/i.test(norm[c.idx]));
-    const escolhido = (semSub.length ? semSub : candidatos)[0];
-    console.log('[parseTotal] candidatos TOTAL', candidatos, 'escolhido', escolhido, 'linhas', norm);
-    return escolhido.v;
+    console.log('[parseTotal] candidatos', candidatos, 'linhas', norm);
+    return candidatos[0].v;
   }
   const reTotal = new RegExp('(?:TOTAL|VALOR TOTAL|TOTAL GERAL|TOTAL A PAGAR)[:\\s]*R?\\$?\\s*' + reValorBR.source, 'i');
   for (const l of norm) {
