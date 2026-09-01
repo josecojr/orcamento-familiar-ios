@@ -14,7 +14,7 @@ import { reconhecerTexto, parseNotaFiscal, getWorker } from './ocr.js';
 import { interpretarFala, reconhecerVoz } from './voz.js';
 import { renderDonut, renderTrend } from './charts.js';
 
-const VERSAO = '2.8';
+const VERSAO = '2.9.1';
 
 // ---------- Helpers ----------
 
@@ -568,6 +568,7 @@ function resetRevisao() {
   byId('itensLista').innerHTML = '';
   byId('ocrStatus').hidden = false;
   byId('ocrStatusTxt').textContent = 'Processando…';
+  byId('ocrStatusTxt').style.color = '';
 }
 
 function preencherRevisao(parsed) {
@@ -598,12 +599,21 @@ function preencherRevisao(parsed) {
 
 async function processarArquivo(file) {
   if (!file) return;
-  const watchdog = setTimeout(() => {
+  let watchdog = null;
+  const abortAfter = 65000;
+  watchdog = setTimeout(() => {
     hideProgress();
-    toast('A leitura da nota demorou demais. Preencha os dados manualmente.');
-  }, 150000);
+    const s = byId('ocrStatus');
+    const t = byId('ocrStatusTxt');
+    if (s) s.hidden = false;
+    if (t) { t.textContent = 'Tempo esgotado (65s). Foto muito escura/embaçada? Preencha manualmente abaixo.'; t.style.color = '#b91c1c'; }
+    toast('Tempo esgotado ao ler a nota. Tente foto com mais luz ou preencha manualmente.', 7000);
+  }, abortAfter);
   try {
     resetRevisao();
+    byId('ocrStatus').hidden = false;
+    byId('ocrStatusTxt').textContent = 'Preparando imagem…';
+    byId('ocrStatusTxt').style.color = '';
     showProgress('Preparando imagem…');
     const dataUrl = await lerArquivoComoDataURL(file);
     const img = await carregarImagem(dataUrl);
@@ -611,16 +621,38 @@ async function processarArquivo(file) {
     byId('previewImg').src = _fotoData;
     byId('previewWrap').hidden = false;
     openOverlay();
+    byId('ocrStatus').hidden = false;
+    byId('ocrStatusTxt').textContent = 'Lendo nota fiscal…';
+    byId('ocrStatusTxt').style.color = '';
     showProgress('Lendo a nota fiscal…');
     const texto = await reconhecerTexto(_fotoData, onOcrProgress);
+    if (!texto || texto.trim().length < 5) throw new Error('texto vazio - foto sem texto legível');
     const parsed = parseNotaFiscal(texto);
     preencherRevisao(parsed);
   } catch (err) {
-    console.error(err);
+    console.error('[processarArquivo]', err);
     const msg = err && err.message ? err.message : 'erro desconhecido';
-    toast('Não foi possível ler a nota (' + msg + '). Preencha os dados manualmente.');
+    byId('previewWrap').hidden = false;
+    openOverlay();
+    const s = byId('ocrStatus');
+    const t = byId('ocrStatusTxt');
+    if (s) s.hidden = false;
+    if (t) { t.textContent = 'Falha ao ler: ' + msg + '. Verifique luz/foco ou preencha manualmente abaixo.'; t.style.color = '#b91c1c'; }
+    try {
+      const catSel = byId('rCategoria');
+      if (catSel && !catSel.value) {
+        const sug = sugerirCategoria('');
+        preencherCategorias(catSel, 'despesaFixa', sug.cat);
+        catSel.value = sug.cat;
+        const itemSel = byId('rItem');
+        preencherItens(itemSel, sug.cat, sug.item);
+        toggleItemField(catSel, byId('fieldRItem'), itemSel);
+      }
+      if (!byId('rData').value) byId('rData').value = state.mes + '-01';
+    } catch {}
+    toast('Não foi possível ler a nota (' + msg + '). Preencha os dados manualmente.', 7000);
   } finally {
-    clearTimeout(watchdog);
+    if (watchdog) clearTimeout(watchdog);
     hideProgress();
   }
 }

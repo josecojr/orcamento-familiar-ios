@@ -46,9 +46,8 @@ export function getWorker(onProgress) {
             langPath: base,
             gzip: false,
             logger: m => { if (typeof onProgress === 'function') onProgress(m); },
-            // OEM 1 = LSTM only, melhor para notas
           }),
-          180000,
+          45000,
           'tempo esgotado ao carregar o OCR (' + core.nome + ')'
         );
         // Parâmetros RapidOCR-like para nota fiscal brasileira
@@ -84,16 +83,16 @@ async function carregarImagemDataURL(dataUrl) {
 }
 
 async function preprocessarImagem(dataUrl) {
-  // Pipeline leve sem opencv.js (mantém bundle <200KB):
-  // 1) grayscale 2) stretch contraste 3) threshold adaptativo (média local) 4) unsharp
   const img = await carregarImagemDataURL(dataUrl);
-  const maxW = 1600;
+  const maxW = 1400;
   const escala = Math.min(1, maxW / img.width);
   const w = Math.round(img.width * escala);
   const h = Math.round(img.height * escala);
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  let ctx;
+  try { ctx = canvas.getContext('2d', { willReadFrequently: true }); } catch { ctx = canvas.getContext('2d'); }
+  if (!ctx) throw new Error('canvas indisponível');
   ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h);
   ctx.drawImage(img, 0, 0, w, h);
 
@@ -148,15 +147,14 @@ export async function reconhecerTexto(image, onProgress) {
     if (typeof navigator !== 'undefined' && navigator.onLine) {
       if (onProgress) onProgress({ status: 'loading rapidocr', progress: 0.05 });
       const rapidPromise = getRapidOCREngine(onProgress);
-      // timeout curto para não travar se CDN lento; fallback rápido para Tesseract
       const engine = await Promise.race([
         rapidPromise,
-        new Promise((_,rej)=> setTimeout(()=> rej(new Error('rapid-timeout')), 3500))
+        new Promise((_,rej)=> setTimeout(()=> rej(new Error('rapid-timeout')), 3200))
       ]);
       if (engine) {
         if (onProgress) onProgress({ status: 'recognizing text', progress: 0.35 });
-        const text = await comTimeout(rapidRecognize(image, onProgress), 25000, 'rapidocr timeout');
-        if (text && text.trim().length > 10) {
+        const text = await comTimeout(rapidRecognize(image, onProgress), 15000, 'rapidocr timeout');
+        if (text && text.trim().length > 8) {
           console.log('[OCR] RapidOCR sucesso, caracteres:', text.length);
           return text;
         }
@@ -167,12 +165,18 @@ export async function reconhecerTexto(image, onProgress) {
     console.warn('[RapidOCR] indisponível, fallback Tesseract:', e.message);
   }
 
-  // 2) Fallback Tesseract.js v5 com pré-processo RapidOCR-like
+  // 2) Fallback Tesseract.js v5 com pré-processo RapidOCR-like (com fallback se pré-processo falhar)
   if (onProgress) onProgress({ status: 'initializing tesseract', progress: 0.2 });
-  const pre = await preprocessarImagem(image);
+  let pre = image;
+  try {
+    pre = await preprocessarImagem(image);
+  } catch (preErr) {
+    console.warn('[OCR] pré-processo falhou, usando imagem original:', preErr.message);
+    pre = image;
+  }
   const worker = await getWorker(onProgress);
   if (onProgress) onProgress({ status: 'recognizing text', progress: 0.5 });
-  const { data } = await comTimeout(worker.recognize(pre), 300000, 'tempo esgotado ao ler a nota');
+  const { data } = await comTimeout(worker.recognize(pre), 60000, 'tempo esgotado ao ler a nota (Tesseract)');
   // data.confidence disponível; poderíamos re-tentar com PSM 3 se <60
   if (data.confidence != null && data.confidence < 60) {
     console.warn('[Tesseract] confiança baixa', data.confidence, 'tentando PSM 3');

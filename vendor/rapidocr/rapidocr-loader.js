@@ -10,10 +10,11 @@ const CDN_CANDIDATES = [
   'https://cdn.jsdelivr.net/npm/client-side-ocr@2.1.0/+esm'
 ];
 
-async function tryImport(url) {
+async function tryImport(url, timeoutMs) {
   try {
-    // dynamic import com cache-bust controlado via importmap shim se necessário
-    const mod = await import(/* @vite-ignore */ url);
+    const importPromise = import(/* @vite-ignore */ url);
+    const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('import-timeout')), timeoutMs || 4000));
+    const mod = await Promise.race([importPromise, timeout]);
     return mod;
   } catch (e) {
     console.warn('[RapidOCR] import falhou', url, e.message);
@@ -32,7 +33,7 @@ export async function getRapidOCREngine(onProgress) {
     let mod = null;
     for (const url of CDN_CANDIDATES) {
       if (onProgress) onProgress({ status: 'loading rapidocr', progress: 0.1 });
-      mod = await tryImport(url);
+      mod = await tryImport(url, 3500);
       if (mod) break;
     }
     if (!mod) throw new Error('cdn-indisponivel');
@@ -59,9 +60,11 @@ export async function getRapidOCREngine(onProgress) {
     return engine;
   })();
 
-  _rapidPromise.catch(() => { _rapidPromise = null; });
+  _rapidPromise.catch(() => { _rapidPromise = null; _rapidEngine = null; });
   return _rapidPromise;
 }
+
+export function resetRapid() { _rapidPromise = null; _rapidEngine = null; }
 
 export async function rapidRecognize(image, onProgress) {
   const engine = await getRapidOCREngine(onProgress);

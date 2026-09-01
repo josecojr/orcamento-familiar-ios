@@ -8,12 +8,13 @@ export const $ = (sel, root) => (root || document).querySelector(sel);
 export const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 export const byId = (id) => document.getElementById(id);
 
-export function toast(msg) {
+export function toast(msg, duration) {
   const t = byId('toast');
   t.textContent = msg;
   t.hidden = false;
   clearTimeout(toast._timer);
-  toast._timer = setTimeout(() => { t.hidden = true; }, 2600);
+  const ms = typeof duration === 'number' ? duration : (msg && msg.length > 80 ? 6000 : 2600);
+  toast._timer = setTimeout(() => { t.hidden = true; }, ms);
 }
 
 export function showProgress(msg) {
