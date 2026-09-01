@@ -279,20 +279,37 @@ function parseTotal(linhas){
       }
     }
   }
-  // ainda nada: tenta qualquer linha com TOTAL + parseValor solto (sem exigir R$)
+  // ainda nada: tenta qualquer linha com TOTAL (ou T0TAL/VALOR) + parseValor solto (sem exigir R$)
+  const reTotalFuzzy = /T[O0]T[A4]L|VALOR|PAGAR|TOTAL/i;
   for(let i=0;i<norm.length;i++){
-    if (/TOTAL/i.test(norm[i]) && !isCnpjLike(norm[i])) {
+    if (reTotalFuzzy.test(norm[i]) && !isCnpjLike(norm[i])) {
       const v = parseValor(norm[i]);
       if (v!=null && v>0 && v<50000) {
-        console.log('[parseTotal] fallback TOTAL solto', v);
+        console.log('[parseTotal] fallback TOTAL solto', v, norm[i]);
         return v;
       }
       const nxt = norm[i+1];
       if (nxt && !isCnpjLike(nxt)) {
         const v2 = parseValor(nxt);
-        if (v2!=null && v2>0 && v2<50000) return v2;
+        if (v2!=null && v2>0 && v2<50000 && /[\.,]\d{2}/.test(nxt)) return v2;
       }
     }
+  }
+  // ULTIMO recurso ultra-leniente: qualquer valor monetário nas últimas 10 linhas (total costuma ser o último)
+  const reValor = reValorBR;
+  const candidatosFinais = [];
+  for (const l of norm.slice(-10)) {
+    if (isCnpjLike(l)) continue;
+    const m = l.match(reValor);
+    if (m) {
+      const v = parseValor(m[1]);
+      if (v!=null && v>0 && v<50000) candidatosFinais.push({v, l});
+    }
+  }
+  if (candidatosFinais.length) {
+    const escolhido = candidatosFinais[candidatosFinais.length - 1]; // último = normalmente TOTAL
+    console.log('[parseTotal] fallback final ultimas 10', escolhido, 'candidatos', candidatosFinais);
+    return escolhido.v;
   }
   console.warn('[parseTotal] nenhum TOTAL encontrado, linhas:', norm);
   return null;

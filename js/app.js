@@ -14,7 +14,7 @@ import { reconhecerTexto, parseNotaFiscal, getWorker } from './ocr.js';
 import { interpretarFala, reconhecerVoz } from './voz.js';
 import { renderDonut, renderTrend } from './charts.js';
 
-const VERSAO = '2.9.5';
+const VERSAO = '2.9.6';
 
 // ---------- Helpers ----------
 
@@ -592,9 +592,14 @@ function preencherRevisao(parsed) {
     ? itens.map((i) => `<div class="itens-list__item"><span>${esc(i.qtd)}x ${esc(i.nome)}</span><b>${formatarValor(i.valor)}</b></div>`).join('')
     : '';
 
-  byId('ocrStatusTxt').textContent = parsed.total
-    ? 'Nota lida. Confira os dados abaixo e salve.'
-    : 'Total não encontrado — confira o valor na nota.';
+  if (parsed.total) {
+    byId('ocrStatusTxt').textContent = 'Nota lida. Confira os dados abaixo e salve.';
+    byId('ocrStatusTxt').style.color = '';
+  } else {
+    byId('ocrStatusTxt').innerHTML = 'Total não encontrado — confira o valor na nota. <details style="margin-top:8px; font-size:12px; opacity:0.8"><summary>Ver texto lido (debug)</summary><pre style="white-space:pre-wrap; word-break:break-word; background:#f3f4f6; padding:8px; border-radius:6px; margin-top:6px; max-height:120px; overflow:auto;">' + esc(parsed.texto || '') + '</pre><small>Copie este texto e me envie para ajuste fino</small></details>';
+    byId('ocrStatusTxt').style.color = '#b45309';
+    console.warn('[OCR] total nulo, texto completo:', parsed.texto);
+  }
 }
 
 async function processarArquivo(file) {
