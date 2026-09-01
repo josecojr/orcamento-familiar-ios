@@ -14,7 +14,7 @@ import { reconhecerTexto, parseNotaFiscal, getWorker } from './ocr.js';
 import { interpretarFala, reconhecerVoz } from './voz.js';
 import { renderDonut, renderTrend } from './charts.js';
 
-const VERSAO = '2.9.7';
+const VERSAO = '2.9.8';
 
 // ---------- Helpers ----------
 
@@ -671,10 +671,14 @@ async function processarArquivo(file) {
 
 function onOcrProgress(m) {
   const s = m.status || '';
-  if (s === 'loading rapidocr' || s === 'loading language traineddata') {
-    showProgress('Preparando RapidOCR…');
+  if (s === 'loading rapidocr') {
+    showProgress('Preparando RapidOCR… (1ª vez baixa 15MB)');
+  } else if (s === 'loading cdn') {
+    showProgress('Baixando OCR via CDN rápido…');
+  } else if (s === 'loading local' || s === 'loading language traineddata') {
+    showProgress('Baixando OCR 10MB… use Wi-Fi na 1ª vez');
   } else if (s === 'initializing tesseract' || s === 'initializing api') {
-    showProgress('Preparando OCR…');
+    showProgress('Inicializando OCR…');
   } else if (s === 'recognizing text' && m.progress != null) {
     const pct = Math.round(m.progress * 100);
     showProgress(`Lendo nota fiscal… ${pct}%`);

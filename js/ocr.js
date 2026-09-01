@@ -33,23 +33,30 @@ let _carregando = null;
 export function getWorker(onProgress) {
   if (_worker) return Promise.resolve(_worker);
   if (_carregando) return _carregando;
-  const base = new URL('vendor/tesseract/', window.location.href).href;
+  // tenta CDN rápido primeiro (jsdelivr), fallback local vendor (GitHub Pages pode ser lento no 4G)
+  const bases = [
+    { base: 'https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/', langBase: 'https://tessdata.projectnaptha.com/4.0.0/', gzip: true, cdn: true },
+    { base: new URL('vendor/tesseract/', window.location.href).href, langBase: new URL('vendor/tesseract/', window.location.href).href, gzip: false, cdn: false }
+  ];
   const erros = [];
   _carregando = (async () => {
-    for (const core of CORES) {
-      if (core.requerSimd && !suportaSimd()) continue;
-      try {
-        const w = await comTimeout(
-          Tesseract.createWorker('por', 1, {
-            workerPath: base + 'worker.min.js',
-            corePath: base + core.arquivo,
-            langPath: base,
-            gzip: false,
-            logger: m => { if (typeof onProgress === 'function') onProgress(m); },
-          }),
-          90000,
-          'tempo esgotado ao carregar o OCR (' + core.nome + ') — arquivo 10MB, tente em Wi-Fi'
-        );
+    for (const b of bases) {
+      for (const core of CORES) {
+        if (core.requerSimd && !suportaSimd()) continue;
+        const coreFile = b.cdn ? (core.nome === 'simd' ? 'tesseract-core-simd.wasm.js' : 'tesseract-core.wasm.js') : core.arquivo;
+        try {
+          if (onProgress) onProgress({ status: b.cdn ? 'loading cdn' : 'loading local', progress: b.cdn ? 0.05 : 0.15 });
+          const w = await comTimeout(
+            Tesseract.createWorker('por', 1, {
+              workerPath: b.base + 'worker.min.js',
+              corePath: b.base + coreFile,
+              langPath: b.langBase,
+              gzip: b.gzip,
+              logger: m => { if (typeof onProgress === 'function') onProgress(m); },
+            }),
+            b.cdn ? 30000 : 90000,
+            'tempo esgotado ao carregar o OCR (' + core.nome + (b.cdn ? ' CDN' : ' local') + ')'
+          );
         // Parâmetros RapidOCR-like para nota fiscal brasileira
         try {
           await w.setParameters({
@@ -64,12 +71,12 @@ export function getWorker(onProgress) {
         return w;
       } catch (err) {
         const msg = err && (err.message || err.toString()) ? (err.message || String(err)) : 'erro desconhecido';
-        console.error('[Tesseract] falha core', core.nome, err, 'base', base);
-        erros.push(core.nome + ': ' + msg);
-        // limpa worker parcial para retry
+        console.error('[Tesseract] falha core', core.nome, err, 'base', b.base);
+        erros.push(core.nome + '(' + (b.cdn ? 'CDN' : 'local') + '): ' + msg);
         _worker = null;
       }
-    }
+        }
+      }
     throw new Error('Não foi possível iniciar o OCR. ' + erros.join(' | '));
   })();
   _carregando.catch(() => { _carregando = null; });
