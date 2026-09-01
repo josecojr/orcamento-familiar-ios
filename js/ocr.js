@@ -33,7 +33,7 @@ let _carregando = null;
 export function getWorker(onProgress) {
   if (_worker) return Promise.resolve(_worker);
   if (_carregando) return _carregando;
-  const base = new URL('../vendor/tesseract/', window.location.href).href;
+  const base = new URL('vendor/tesseract/', window.location.href).href;
   const erros = [];
   _carregando = (async () => {
     for (const core of CORES) {
