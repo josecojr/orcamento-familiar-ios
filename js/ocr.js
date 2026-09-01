@@ -223,12 +223,63 @@ function parseLoja(linhas){
 }
 function parseTotal(linhas){
   const norm=linhas.map(l=>l.replace(/[®©™]/g,''));
-  for(let i=0;i<norm.length;i++){ const l=norm[i]; if(/TOTAL|VALOR TOTAL|TOTAL A PAGAR|TOTAL A RECEBER|TOTAL GERAL|TOTAL R\$/.test(l)){ const inline=parseValor(l); if(inline!=null) return inline; const nxt=norm[i+1]; if(nxt){const v=parseValor(nxt); if(v!=null) return v;}}}
-  const re=/(?:TOTAL|SUBTOTAL)[:\s]*R?\$?\s*([\d.,]+)/i; for(const l of norm){const m=l.match(re); if(m){const v=parseValor(m[1]); if(v!=null) return v;}}
-  const idx=norm.findIndex(l=>/TOTAL/.test(l)); if(idx!==-1){const v=parseValor(norm[idx]); if(v!=null) return v; for(let i=idx+1;i<Math.min(idx+5,norm.length);i++){const l=norm[i]; if(/^R?\$?\s*[\d.,]+$/.test(l)||/R?\$/.test(l)){const v2=parseValor(l); if(v2!=null&&v2>0) return v2;}}}
-  // fallback: maior valor da nota (cupom) — RapidOCR detecta melhor números
-  const todos=norm.map(parseValor).filter(v=>v!=null&&v>0&&v<100000).sort((a,b)=>b-a);
-  if(todos.length) return todos[0];
+  const isCnpjLike = (l) => /CNPJ|CPF|IE\b|IM\b|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}|\d{3}\.\d{3}\.\d{3}-\d{2}/.test(l);
+  const candidatos = [];
+  for(let i=0;i<norm.length;i++){
+    const l = norm[i];
+    if (isCnpjLike(l)) continue;
+    if (/TOTAL/i.test(l)) {
+      // padrão brasileiro com vírgula tem prioridade (evita pegar CNPJ 34.403)
+      const m1 = l.match(/R?\$?\s*(\d{1,3}(\.\d{3})*,\d{2}|\d+,\d{2})/);
+      if (m1) {
+        const v = parseValor(m1[1]);
+        if (v!=null && v>0 && v<500000) candidatos.push({v, idx:i, peso:0});
+        continue;
+      }
+      const inline = parseValor(l);
+      // evita CNPJ grande sem vírgula (ex: 34403)
+      if (inline!=null && inline>0 && inline<500000 && /,\d{2}/.test(l)) candidatos.push({v:inline, idx:i, peso:1});
+      const nxt = norm[i+1];
+      if (nxt && !isCnpjLike(nxt)) {
+        const m2 = nxt.match(/R?\$?\s*(\d{1,3}(\.\d{3})*,\d{2}|\d+,\d{2})/);
+        if (m2) {
+          const v = parseValor(m2[1]);
+          if (v!=null && v>0) candidatos.push({v, idx:i+1, peso:0.5});
+        } else if (/^R?\$?\s*[\d.,]+$/.test(nxt) && /,\d{2}/.test(nxt)) {
+          const v = parseValor(nxt);
+          if (v!=null && v>0 && v<500000) candidatos.push({v, idx:i+1, peso:1});
+        }
+      }
+    }
+  }
+  if (candidatos.length) {
+    candidatos.sort((a,b)=> a.peso - b.peso);
+    console.log('[parseTotal] candidatos TOTAL', candidatos, 'linhas', norm);
+    return candidatos[0].v;
+  }
+  const reTotal = /(?:TOTAL|VALOR TOTAL|TOTAL GERAL|TOTAL A PAGAR)[:\s]*R?\$?\s*(\d{1,3}(\.\d{3})*,\d{2}|\d+,\d{2})/i;
+  for (const l of norm) {
+    if (isCnpjLike(l)) continue;
+    const m = l.match(reTotal);
+    if (m) { const v=parseValor(m[1]); if(v!=null) return v; }
+  }
+  // último recurso: último R$ nas últimas 8 linhas (total fica no fim, CNPJ no topo)
+  const ultimas = norm.slice(-8);
+  for (let i=ultimas.length-1;i>=0;i--) {
+    const l = ultimas[i];
+    if (isCnpjLike(l)) continue;
+    if (/R\$\s*\d/.test(l)) {
+      const m = l.match(/R\$\s*(\d{1,3}(\.\d{3})*,\d{2}|\d+,\d{2})/);
+      if (m) {
+        const v = parseValor(m[1]);
+        if (v!=null && v>0 && v<50000) {
+          console.log('[parseTotal] fallback ultimas R$', v, 'linha', l);
+          return v;
+        }
+      }
+    }
+  }
+  console.warn('[parseTotal] nenhum TOTAL encontrado, linhas:', norm);
   return null;
 }
 function parsePagamento(linhas){ const re=/DINHEIRO|CR[ÉE]DITO|D[ÉE]BITO|PIX|CART[ÃA]O|CHEQUE|VALE/i; for(const l of linhas){const m=l.match(re); if(m) return m[0];} return null; }
