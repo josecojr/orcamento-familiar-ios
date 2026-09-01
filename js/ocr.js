@@ -262,9 +262,13 @@ function parseTotal(linhas){
     }
   }
   if (candidatos.length) {
-    candidatos.sort((a,b)=> a.peso - b.peso);
-    console.log('[parseTotal] candidatos TOTAL', candidatos, 'linhas', norm);
-    return candidatos[0].v;
+    // prioriza menor peso, mas em empate pega o ÚLTIMO (TOTAL fica após SUBTOTAL)
+    candidatos.sort((a,b)=> a.peso !== b.peso ? a.peso - b.peso : b.idx - a.idx);
+    // desprioriza SUBTOTAL se houver TOTAL puro
+    const semSub = candidatos.filter(c => !/SUBTOTAL/i.test(norm[c.idx]));
+    const escolhido = (semSub.length ? semSub : candidatos)[0];
+    console.log('[parseTotal] candidatos TOTAL', candidatos, 'escolhido', escolhido, 'linhas', norm);
+    return escolhido.v;
   }
   const reTotal = new RegExp('(?:TOTAL|VALOR TOTAL|TOTAL GERAL|TOTAL A PAGAR)[:\\s]*R?\\$?\\s*' + reValorBR.source, 'i');
   for (const l of norm) {
