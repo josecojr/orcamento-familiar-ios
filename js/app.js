@@ -14,7 +14,7 @@ import { reconhecerTexto, parseNotaFiscal, getWorker } from './ocr.js';
 import { interpretarFala, reconhecerVoz } from './voz.js';
 import { renderDonut, renderTrend } from './charts.js';
 
-const VERSAO = '2.9.9';
+const VERSAO = '2.9.10';
 
 // ---------- Helpers ----------
 
@@ -627,10 +627,15 @@ async function processarArquivo(file) {
     byId('previewWrap').hidden = false;
     openOverlay();
     byId('ocrStatus').hidden = false;
-    byId('ocrStatusTxt').textContent = 'Lendo nota fiscal…';
+    byId('ocrStatusTxt').innerHTML = 'Lendo nota fiscal…<br><button class="btn btn--sm btn--ghost" style="margin-top:6px" id="btnPularOcr">Pular OCR e preencher manualmente</button>';
     byId('ocrStatusTxt').style.color = '';
-    showProgress('Lendo a nota fiscal…');
+    // permite pular OCR demorado (10MB no 4G)
+    const pularBtn = byId('btnPularOcr');
+    let pulou = false;
+    if (pularBtn) pularBtn.onclick = () => { pulou = true; hideProgress(); const t=document.getElementById('ocrStatusTxt'); if(t){t.textContent='Preencha manualmente abaixo.'; t.style.color='#6b7280';} toast('OCR pulado — preencha manualmente', 4000); };
+    showProgress('Lendo a nota fiscal… (1ª vez baixa 10MB, pode demorar)');
     const texto = await reconhecerTexto(_fotoData, onOcrProgress);
+    if (pulou) throw new Error('pulou-ocr');
     if (!texto || texto.trim().length < 5) throw new Error('texto vazio - foto sem texto legível');
     const parsed = parseNotaFiscal(texto);
     preencherRevisao(parsed);

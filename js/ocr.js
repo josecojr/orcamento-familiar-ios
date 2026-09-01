@@ -36,6 +36,7 @@ export function getWorker(onProgress) {
   // tenta CDN rápido primeiro (jsdelivr), fallback local vendor (GitHub Pages pode ser lento no 4G)
   const bases = [
     { base: 'https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/', langBase: 'https://tessdata.projectnaptha.com/4.0.0/', gzip: true, cdn: true },
+    { base: 'https://unpkg.com/tesseract.js@4/dist/', langBase: 'https://tessdata.projectnaptha.com/4.0.0/', gzip: true, cdn: true },
     { base: new URL('vendor/tesseract/', window.location.href).href, langBase: new URL('vendor/tesseract/', window.location.href).href, gzip: false, cdn: false }
   ];
   const erros = [];
@@ -54,8 +55,8 @@ export function getWorker(onProgress) {
               gzip: b.gzip,
               logger: m => { if (typeof onProgress === 'function') onProgress(m); },
             }),
-            b.cdn ? 30000 : 90000,
-            'tempo esgotado ao carregar o OCR (' + core.nome + (b.cdn ? ' CDN' : ' local') + ')'
+            b.cdn ? 25000 : 120000,
+            'tempo esgotado ao carregar o OCR (' + core.nome + (b.cdn ? ' CDN' : ' local') + ') — tente no Wi-Fi'
           );
         // Parâmetros RapidOCR-like para nota fiscal brasileira
         try {
