@@ -40,7 +40,7 @@ export function getWorker(onProgress) {
       if (core.requerSimd && !suportaSimd()) continue;
       try {
         const w = await comTimeout(
-          Tesseract.createWorker('por+eng', 1, {
+          Tesseract.createWorker('por', 1, {
             workerPath: base + 'worker.min.js',
             corePath: base + core.arquivo,
             langPath: base,
@@ -63,7 +63,9 @@ export function getWorker(onProgress) {
         _worker = w;
         return w;
       } catch (err) {
-        erros.push(core.nome + ': ' + err.message);
+        const msg = err && (err.message || err.toString()) ? (err.message || String(err)) : 'erro desconhecido';
+        console.error('[Tesseract] falha core', core.nome, err);
+        erros.push(core.nome + ': ' + msg);
       }
     }
     throw new Error('Não foi possível iniciar o OCR. ' + erros.join(' | '));
