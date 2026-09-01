@@ -224,30 +224,30 @@ function parseLoja(linhas){
 function parseTotal(linhas){
   const norm=linhas.map(l=>l.replace(/[®©™]/g,''));
   const isCnpjLike = (l) => /CNPJ|CPF|IE\b|IM\b|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}|\d{3}\.\d{3}\.\d{3}-\d{2}/.test(l);
+  // aceita virgula OU ponto como decimal (OCR troca , por .), ex: 36,55 ou 36.55
+  const reValorBR = /(\d{1,3}(\.\d{3})*[\.,]\d{2}|\d+[\.,]\d{2})/;
   const candidatos = [];
   for(let i=0;i<norm.length;i++){
     const l = norm[i];
     if (isCnpjLike(l)) continue;
     if (/TOTAL/i.test(l)) {
-      // padrão brasileiro com vírgula tem prioridade (evita pegar CNPJ 34.403)
-      const m1 = l.match(/R?\$?\s*(\d{1,3}(\.\d{3})*,\d{2}|\d+,\d{2})/);
+      const m1 = l.match(new RegExp('R?\\$?\\s*' + reValorBR.source));
       if (m1) {
         const v = parseValor(m1[1]);
-        if (v!=null && v>0 && v<500000) candidatos.push({v, idx:i, peso:0});
+        if (v!=null && v>0 && v<500000) candidatos.push({v, idx:i, peso:0, raw:m1[1]});
         continue;
       }
       const inline = parseValor(l);
-      // evita CNPJ grande sem vírgula (ex: 34403)
-      if (inline!=null && inline>0 && inline<500000 && /,\d{2}/.test(l)) candidatos.push({v:inline, idx:i, peso:1});
+      if (inline!=null && inline>0 && inline<500000 && /[\.,]\d{2}/.test(l)) candidatos.push({v:inline, idx:i, peso:1, raw:l});
       const nxt = norm[i+1];
       if (nxt && !isCnpjLike(nxt)) {
-        const m2 = nxt.match(/R?\$?\s*(\d{1,3}(\.\d{3})*,\d{2}|\d+,\d{2})/);
+        const m2 = nxt.match(new RegExp('R?\\$?\\s*' + reValorBR.source));
         if (m2) {
           const v = parseValor(m2[1]);
-          if (v!=null && v>0) candidatos.push({v, idx:i+1, peso:0.5});
-        } else if (/^R?\$?\s*[\d.,]+$/.test(nxt) && /,\d{2}/.test(nxt)) {
+          if (v!=null && v>0) candidatos.push({v, idx:i+1, peso:0.5, raw:m2[1]});
+        } else if (/^R?\$?\s*[\d.,]+$/.test(nxt) && /[\.,]\d{2}/.test(nxt)) {
           const v = parseValor(nxt);
-          if (v!=null && v>0 && v<500000) candidatos.push({v, idx:i+1, peso:1});
+          if (v!=null && v>0 && v<500000) candidatos.push({v, idx:i+1, peso:1, raw:nxt});
         }
       }
     }
@@ -257,25 +257,40 @@ function parseTotal(linhas){
     console.log('[parseTotal] candidatos TOTAL', candidatos, 'linhas', norm);
     return candidatos[0].v;
   }
-  const reTotal = /(?:TOTAL|VALOR TOTAL|TOTAL GERAL|TOTAL A PAGAR)[:\s]*R?\$?\s*(\d{1,3}(\.\d{3})*,\d{2}|\d+,\d{2})/i;
+  const reTotal = new RegExp('(?:TOTAL|VALOR TOTAL|TOTAL GERAL|TOTAL A PAGAR)[:\\s]*R?\\$?\\s*' + reValorBR.source, 'i');
   for (const l of norm) {
     if (isCnpjLike(l)) continue;
     const m = l.match(reTotal);
     if (m) { const v=parseValor(m[1]); if(v!=null) return v; }
   }
-  // último recurso: último R$ nas últimas 8 linhas (total fica no fim, CNPJ no topo)
-  const ultimas = norm.slice(-8);
+  // ultimo recurso: ultimo R$ nas ultimas 10 linhas (total fica no fim)
+  const ultimas = norm.slice(-10);
   for (let i=ultimas.length-1;i>=0;i--) {
     const l = ultimas[i];
     if (isCnpjLike(l)) continue;
     if (/R\$\s*\d/.test(l)) {
-      const m = l.match(/R\$\s*(\d{1,3}(\.\d{3})*,\d{2}|\d+,\d{2})/);
+      const m = l.match(new RegExp('R\\$\\s*' + reValorBR.source));
       if (m) {
         const v = parseValor(m[1]);
         if (v!=null && v>0 && v<50000) {
           console.log('[parseTotal] fallback ultimas R$', v, 'linha', l);
           return v;
         }
+      }
+    }
+  }
+  // ainda nada: tenta qualquer linha com TOTAL + parseValor solto (sem exigir R$)
+  for(let i=0;i<norm.length;i++){
+    if (/TOTAL/i.test(norm[i]) && !isCnpjLike(norm[i])) {
+      const v = parseValor(norm[i]);
+      if (v!=null && v>0 && v<50000) {
+        console.log('[parseTotal] fallback TOTAL solto', v);
+        return v;
+      }
+      const nxt = norm[i+1];
+      if (nxt && !isCnpjLike(nxt)) {
+        const v2 = parseValor(nxt);
+        if (v2!=null && v2>0 && v2<50000) return v2;
       }
     }
   }
