@@ -14,7 +14,13 @@ import { reconhecerTexto, parseNotaFiscal, getWorker } from './ocr.js';
 import { interpretarFala, reconhecerVoz } from './voz.js';
 import { renderDonut, renderTrend } from './charts.js';
 
-const VERSAO = '2.9.12';
+const VERSAO = '2.10.0';
+
+// Mostra pelo menos 30 lançamentos recentes no dashboard (antes: 8).
+// Mantém compatibilidade total com o banco existente — nenhum dado é apagado.
+const LIMITE_RECENTES = 30;
+let _recentesExpandido = false;
+let _recentesMes = '';
 
 // ---------- Helpers ----------
 
@@ -279,12 +285,22 @@ function renderDashDistribuicao() {
 
 function renderDashRecentes() {
   const container = byId('dashRecentes');
-  const doMes = state.entries.filter((e) => e.mes === state.mes && e.tipo !== 'aplicacao').slice(0, 8);
-  if (!doMes.length) {
+  if (_recentesMes !== state.mes) {
+    _recentesExpandido = false;
+    _recentesMes = state.mes;
+  }
+  const todos = state.entries
+    .filter((e) => e.mes === state.mes && e.tipo !== 'aplicacao')
+    .sort((a, b) => {
+      if (a.data !== b.data) return a.data < b.data ? 1 : -1;
+      return (a.criadoEm || '') < (b.criadoEm || '') ? 1 : -1;
+    });
+  if (!todos.length) {
     container.innerHTML = '<div class="empty"><span class="empty__icon">🗒️</span><b>Nenhum lançamento neste mês</b>Toque em "Lançar" para começar.</div>';
     return;
   }
-  container.innerHTML = '<div class="list">' + doMes.map((e) => {
+  const visiveis = _recentesExpandido ? todos : todos.slice(0, LIMITE_RECENTES);
+  container.innerHTML = '<div class="list">' + visiveis.map((e) => {
     const info = descricaoLancamento(e);
     const receita = e.grupo.startsWith('receita');
     const valorClass = receita ? 'pos' : 'neg';
@@ -302,7 +318,18 @@ function renderDashRecentes() {
           <button class="list-item__btn list-item__btn--danger" data-del-id="${e.id}" aria-label="Excluir"><svg class="ic ic--sm"><use href="#i-trash"/></svg></button>
         </div>
       </div>`;
-  }).join('') + '</div>';
+  }).join('') + '</div>'
+    + `<div class="recentes-foot"><span class="recentes-count">Mostrando ${visiveis.length} de ${todos.length}</span>`
+    + (todos.length > LIMITE_RECENTES
+      ? (_recentesExpandido
+        ? `<button class="btn btn--sm btn--ghost" id="btnRecentesMenos" type="button">Mostrar menos</button>`
+        : `<button class="btn btn--sm btn--ghost" id="btnRecentesMais" type="button">Mostrar todos (${todos.length})</button>`)
+      : '')
+    + '</div>';
+  const btnMais = byId('btnRecentesMais');
+  if (btnMais) btnMais.addEventListener('click', () => { _recentesExpandido = true; renderDashRecentes(); });
+  const btnMenos = byId('btnRecentesMenos');
+  if (btnMenos) btnMenos.addEventListener('click', () => { _recentesExpandido = false; renderDashRecentes(); });
 }
 
 function hashCode(s) {

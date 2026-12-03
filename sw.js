@@ -1,7 +1,7 @@
 // ============================================================
 // sw.js — service worker do Orçamento Familiar (PWA offline)
 // ============================================================
-const CACHE = 'of-2.9.7';
+const CACHE = 'of-2.10.0';
 const SHELL = [
   './',
   './index.html',

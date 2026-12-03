@@ -393,6 +393,23 @@ select.input option { background: var(--surface-2); color: var(--text); }
 .list-item__btn:hover { background: var(--surface-2); color: var(--text); }
 .list-item__btn--danger:hover { background: var(--neg-soft); color: var(--neg); }
 
+/* ---------- Recentes (30+ itens) ---------- */
+.recentes-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  margin-top: 4px;
+  border-top: 1px dashed var(--border);
+}
+.recentes-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- Bars (categorias/metas) ---------- */
 .bars { display: flex; flex-direction: column; gap: 15px; }
 
